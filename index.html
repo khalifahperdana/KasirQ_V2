@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KasirQ - Login Kasir</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div id="step-login" class="container-fluid p-0">
+    <div class="row g-0">
+        <div class="col-lg-6 login-left d-flex flex-column justify-content-between p-5">
+            <div class="d-flex align-items-center gap-2">
+                <div class="bg-white text-danger rounded-3 p-2 fw-bold"><i class="bi bi-shop fs-5"></i></div>
+                <span class="fs-4 fw-bold">KasirQ</span>
+            </div>
+            <div class="my-auto">
+                <h1 class="fw-bold display-6 mb-3">Kelola penjualan dan stok bisnis Anda dalam satu aplikasi kasir.</h1>
+                <p class="opacity-75 mb-4">Transaksi cepat, laporan real-time, dan manajemen outlet yang mudah untuk UMKM hingga multi-cabang.</p>
+                <ul class="list-unstyled d-flex flex-column gap-2">
+                    <li><i class="bi bi-check-circle-fill me-2"></i> Transaksi kasir dalam hitungan detik</li>
+                    <li><i class="bi bi-check-circle-fill me-2"></i> Laporan penjualan real-time di mana saja</li>
+                    <li><i class="bi bi-check-circle-fill me-2"></i> Stok otomatis terpotong setiap transaksi</li>
+                </ul>
+            </div>
+            <small class="opacity-75">© 2026 KasirQ POS System</small>
+        </div>
+
+        <div class="col-lg-6 bg-white d-flex align-items-center justify-content-center p-5">
+            <div style="width: 100%; max-width: 400px;">
+                <h3 class="fw-bold mb-4">Login Kasir</h3>
+                <div id="login-alert" class="alert alert-danger d-none py-2 small"></div>
+                <form id="form-login">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">ID - Kasir</label>
+                        <input type="text" id="kode_kasir" class="form-control form-control-lg" placeholder="Masukkan ID " value="" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold">Password</label>
+                        <input type="password" id="password" class="form-control form-control-lg" placeholder="Masukkan password " value="" required>
+                    </div>
+                    <button type="submit" class="btn btn-danger btn-lg w-100 fw-semibold">Masuk</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="step-pin" class="d-none min-vh-100 d-flex flex-column">
+    <nav class="navbar bg-white border-bottom px-4 py-3">
+        <div class="d-flex align-items-center gap-2">
+            <span class="bg-danger text-white rounded-3 px-2 py-1"><i class="bi bi-shop"></i></span>
+            <span class="fw-bold fs-5">KasirQ</span>
+        </div>
+        <div class="d-flex align-items-center gap-3 small">
+            <span class="badge bg-light text-dark border px-3 py-2" id="pin-outlet-shift"><i class="bi bi-shop-window me-1"></i> Outlet Sudirman · Shift Pagi</span>
+            <span class="badge bg-success-subtle text-success px-3 py-2">● Online</span>
+        </div>
+    </nav>
+
+    <div class="my-auto text-center py-4">
+        <p class="text-muted mb-2">Login Kasir (PIN)</p>
+        <div class="card border-0 shadow-sm mx-auto p-4 rounded-4" style="max-width: 360px;">
+            <div class="rounded-circle bg-danger-subtle text-danger fw-bold mx-auto d-flex align-items-center justify-content-center mb-2" style="width: 54px; height: 54px;" id="pin-inisial">BS</div>
+            <h5 class="fw-bold mb-0" id="pin-nama-kasir">Budi Santoso</h5>
+            <small class="text-muted mb-3">Kasir · <a href="#" onclick="location.reload()" class="text-danger text-decoration-none">Ganti akun</a></small>
+
+            <p class="small text-muted mb-2"><i class="bi bi-lock"></i> Masukkan 6 digit PIN Kasir </p>
+            <div class="mb-4" id="pin-dots">
+                <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+                <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+            </div>
+
+            <div id="pin-alert" class="text-danger small mb-2 d-none"></div>
+
+            <div class="d-grid gap-2 justify-content-center" style="grid-template-columns: repeat(3, 72px);">
+                <button class="pin-btn" onclick="pressPin('1')">1</button>
+                <button class="pin-btn" onclick="pressPin('2')">2</button>
+                <button class="pin-btn" onclick="pressPin('3')">3</button>
+                <button class="pin-btn" onclick="pressPin('4')">4</button>
+                <button class="pin-btn" onclick="pressPin('5')">5</button>
+                <button class="pin-btn" onclick="pressPin('6')">6</button>
+                <button class="pin-btn" onclick="pressPin('7')">7</button>
+                <button class="pin-btn" onclick="pressPin('8')">8</button>
+                <button class="pin-btn" onclick="pressPin('9')">9</button>
+                <button class="pin-btn text-muted" onclick="backspacePin()"><i class="bi bi-backspace"></i></button>
+                <button class="pin-btn" onclick="pressPin('0')">0</button>
+                <button class="pin-btn bg-danger text-white border-danger" onclick="submitPin()"><i class="bi bi-check-lg"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentPin = "";
+
+document.getElementById('form-login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const kode_kasir = document.getElementById('kode_kasir').value;
+    const password   = document.getElementById('password').value;
+
+    const res  = await fetch('api/auth.php', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action: 'login', kode_kasir, password })
+    });
+    const data = await res.json();
+
+    if (data.status === 'success') {
+        document.getElementById('pin-nama-kasir').innerText = data.user.nama;
+        document.getElementById('pin-outlet-shift').innerHTML = `<i class="bi bi-shop-window me-1"></i> ${data.user.outlet} · ${data.user.shift}`;
+        const words = data.user.nama.trim().split(/\s+/);
+        document.getElementById('pin-inisial').innerText = words.map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        document.getElementById('step-login').classList.add('d-none');
+        document.getElementById('step-pin').classList.remove('d-none');
+    } else {
+        const alertBox = document.getElementById('login-alert');
+        alertBox.innerText = data.message;
+        alertBox.classList.remove('d-none');
+    }
+});
+
+function updateDots() {
+    document.querySelectorAll('.pin-dot').forEach((dot, i) => {
+        dot.classList.toggle('active', i < currentPin.length);
+    });
+}
+
+function pressPin(num) {
+    if (currentPin.length < 6) {
+        currentPin += num;
+        updateDots();
+        if (currentPin.length === 6) submitPin();
+    }
+}
+
+function backspacePin() {
+    currentPin = currentPin.slice(0, -1);
+    updateDots();
+}
+
+async function submitPin() {
+    if (currentPin.length !== 6) return;
+    const res  = await fetch('api/auth.php', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action: 'verify_pin', pin: currentPin })
+    });
+    const data = await res.json();
+    if (data.status === 'success') {
+        window.location.href = 'dashboard.html';
+    } else {
+        const pinAlert = document.getElementById('pin-alert');
+        pinAlert.innerText = data.message;
+        pinAlert.classList.remove('d-none');
+        currentPin = "";
+        updateDots();
+    }
+}
+</script>
+</body>
+</html>
