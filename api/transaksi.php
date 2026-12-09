@@ -65,21 +65,22 @@ if ($method === 'GET') {
     $action = $input['action'] ?? 'checkout';
 
     if ($action === 'checkout') {
-        $id_pengguna  = (int)($_SESSION['user']['id_pengguna'] ?? 1);
-        $id_pelanggan = !empty($input['id_pelanggan']) ? (int)$input['id_pelanggan'] : 1;
-        $nomor_meja   = mysqli_real_escape_string($conn, trim($input['nomor_meja'] ?? '05'));
-        $tipe         = mysqli_real_escape_string($conn, $input['tipe_pesanan'] ?? 'Dine In');
-        $metode       = mysqli_real_escape_string($conn, $input['metode_pembayaran'] ?? 'Tunai');
-        $jenis_kartu  = mysqli_real_escape_string($conn, $input['jenis_kartu'] ?? '');
-        $kartu_4      = mysqli_real_escape_string($conn, preg_replace('/\D/', '', substr($input['kartu_4_digit'] ?? '', -4)));
-        $subtotal     = (float)($input['subtotal'] ?? 0);
-        $diskon       = (float)($input['diskon'] ?? 0);
-        $pajak_ppn    = (float)($input['pajak'] ?? 0);
-        $total_bayar  = (float)($input['total_bayar'] ?? 0);
-        $uang_terima  = (float)($input['uang_diterima'] ?? 0);
-        $kembalian    = (float)($input['kembalian'] ?? 0);
-        $status_trx   = mysqli_real_escape_string($conn, $input['status'] ?? 'Selesai');
-        $items        = $input['items'] ?? [];
+        $id_pengguna    = (int)($_SESSION['user']['id_pengguna'] ?? 1);
+        $id_trx_ditahan = !empty($input['id_transaksi_ditahan']) ? (int)$input['id_transaksi_ditahan'] : 0;
+        $id_pelanggan   = !empty($input['id_pelanggan']) ? (int)$input['id_pelanggan'] : 1;
+        $nomor_meja     = mysqli_real_escape_string($conn, trim($input['nomor_meja'] ?? '05'));
+        $tipe           = mysqli_real_escape_string($conn, $input['tipe_pesanan'] ?? 'Dine In');
+        $metode         = mysqli_real_escape_string($conn, $input['metode_pembayaran'] ?? 'Tunai');
+        $jenis_kartu    = mysqli_real_escape_string($conn, $input['jenis_kartu'] ?? '');
+        $kartu_4        = mysqli_real_escape_string($conn, preg_replace('/\D/', '', substr($input['kartu_4_digit'] ?? '', -4)));
+        $subtotal       = (float)($input['subtotal'] ?? 0);
+        $diskon         = (float)($input['diskon'] ?? 0);
+        $pajak_ppn      = (float)($input['pajak'] ?? 0);
+        $total_bayar    = (float)($input['total_bayar'] ?? 0);
+        $uang_terima    = (float)($input['uang_diterima'] ?? 0);
+        $kembalian      = (float)($input['kembalian'] ?? 0);
+        $status_trx     = mysqli_real_escape_string($conn, $input['status'] ?? 'Selesai');
+        $items          = $input['items'] ?? [];
 
         if (empty($items)) {
             echo json_encode(['status' => 'error', 'message' => 'Keranjang belanja kosong!']);
@@ -97,38 +98,78 @@ if ($method === 'GET') {
             }
         }
 
-        $qLast = mysqli_fetch_assoc(mysqli_query(
-            $conn,
-            "SELECT COALESCE(MAX(CAST(SUBSTRING(no_order, 2) AS UNSIGNED)), 0) + 1 AS next_num FROM transaksi"
-        ));
-        $nextNum  = (int)($qLast['next_num'] ?? 1);
-        $no_order = "#" . str_pad((string)$nextNum, 4, "0", STR_PAD_LEFT);
-
-        while (mysqli_num_rows(mysqli_query($conn, "SELECT 1 FROM transaksi WHERE no_order = '" . mysqli_real_escape_string($conn, $no_order) . "' LIMIT 1")) > 0) {
-            $nextNum++;
-            $no_order = "#" . str_pad((string)$nextNum, 4, "0", STR_PAD_LEFT);
-        }
-
         $status_bayar = ($status_trx === 'Selesai') ? 'Lunas' : 'Belum Lunas';
+
+        $ditahanRow = null;
+        if ($id_trx_ditahan > 0) {
+            $qCheckDitahan = mysqli_query(
+                $conn,
+                "SELECT id_transaksi, no_order FROM transaksi WHERE id_transaksi = $id_trx_ditahan AND status_transaksi = 'Ditahan' LIMIT 1"
+            );
+            $ditahanRow = mysqli_fetch_assoc($qCheckDitahan);
+        }
 
         mysqli_begin_transaction($conn);
         try {
-            $qTrx = "INSERT INTO transaksi (
-                        no_order, id_pengguna, id_pelanggan, nomor_meja, tipe_pesanan,
-                        metode_pembayaran, subtotal, diskon, pajak_ppn, total_bayar,
-                        uang_diterima, kembalian, jenis_kartu, kartu_4_digit,
-                        status_pembayaran, status_transaksi, waktu_transaksi
-                     ) VALUES (
-                        '$no_order', $id_pengguna, $id_pelanggan, '$nomor_meja', '$tipe',
-                        '$metode', $subtotal, $diskon, $pajak_ppn, $total_bayar,
-                        $uang_terima, $kembalian, '$jenis_kartu', '$kartu_4',
-                        '$status_bayar', '$status_trx', NOW()
-                     )";
+            if ($ditahanRow) {
+                $id_transaksi = (int)$ditahanRow['id_transaksi'];
+                $no_order     = $ditahanRow['no_order'];
 
-            if (!mysqli_query($conn, $qTrx)) {
-                throw new Exception(mysqli_error($conn));
+                $qUpdateTrx = "UPDATE transaksi SET
+                                id_pengguna = $id_pengguna,
+                                id_pelanggan = $id_pelanggan,
+                                nomor_meja = '$nomor_meja',
+                                tipe_pesanan = '$tipe',
+                                metode_pembayaran = '$metode',
+                                subtotal = $subtotal,
+                                diskon = $diskon,
+                                pajak_ppn = $pajak_ppn,
+                                total_bayar = $total_bayar,
+                                uang_diterima = $uang_terima,
+                                kembalian = $kembalian,
+                                jenis_kartu = '$jenis_kartu',
+                                kartu_4_digit = '$kartu_4',
+                                status_pembayaran = '$status_bayar',
+                                status_transaksi = '$status_trx',
+                                waktu_transaksi = NOW()
+                               WHERE id_transaksi = $id_transaksi";
+                if (!mysqli_query($conn, $qUpdateTrx)) {
+                    throw new Exception(mysqli_error($conn));
+                }
+
+                if (!mysqli_query($conn, "DELETE FROM detail_transaksi WHERE id_transaksi = $id_transaksi")) {
+                    throw new Exception(mysqli_error($conn));
+                }
+            } else {
+                $qLast = mysqli_fetch_assoc(mysqli_query(
+                    $conn,
+                    "SELECT COALESCE(MAX(CAST(SUBSTRING(no_order, 2) AS UNSIGNED)), 0) + 1 AS next_num FROM transaksi"
+                ));
+                $nextNum  = (int)($qLast['next_num'] ?? 1);
+                $no_order = "#" . str_pad((string)$nextNum, 4, "0", STR_PAD_LEFT);
+
+                while (mysqli_num_rows(mysqli_query($conn, "SELECT 1 FROM transaksi WHERE no_order = '" . mysqli_real_escape_string($conn, $no_order) . "' LIMIT 1")) > 0) {
+                    $nextNum++;
+                    $no_order = "#" . str_pad((string)$nextNum, 4, "0", STR_PAD_LEFT);
+                }
+
+                $qTrx = "INSERT INTO transaksi (
+                            no_order, id_pengguna, id_pelanggan, nomor_meja, tipe_pesanan,
+                            metode_pembayaran, subtotal, diskon, pajak_ppn, total_bayar,
+                            uang_diterima, kembalian, jenis_kartu, kartu_4_digit,
+                            status_pembayaran, status_transaksi, waktu_transaksi
+                         ) VALUES (
+                            '$no_order', $id_pengguna, $id_pelanggan, '$nomor_meja', '$tipe',
+                            '$metode', $subtotal, $diskon, $pajak_ppn, $total_bayar,
+                            $uang_terima, $kembalian, '$jenis_kartu', '$kartu_4',
+                            '$status_bayar', '$status_trx', NOW()
+                         )";
+
+                if (!mysqli_query($conn, $qTrx)) {
+                    throw new Exception(mysqli_error($conn));
+                }
+                $id_transaksi = (int)mysqli_insert_id($conn);
             }
-            $id_transaksi = (int)mysqli_insert_id($conn);
 
             foreach ($items as $item) {
                 $id_p     = (int)$item['id_produk'];
@@ -177,6 +218,36 @@ if ($method === 'GET') {
         $id = (int)($input['id_transaksi'] ?? 0);
         mysqli_query($conn, "UPDATE transaksi SET status_transaksi = 'Dibatalkan', status_pembayaran = 'Batal' WHERE id_transaksi = $id");
         echo json_encode(['status' => 'success', 'message' => 'Transaksi dibatalkan']);
+    } elseif ($action === 'delete_ditahan') {
+        $id = (int)($input['id_transaksi'] ?? 0);
+        if ($id <= 0) {
+            echo json_encode(['status' => 'error', 'message' => 'ID transaksi tidak valid']);
+            exit;
+        }
+
+        mysqli_begin_transaction($conn);
+        try {
+            $cek = mysqli_fetch_assoc(mysqli_query(
+                $conn,
+                "SELECT id_transaksi FROM transaksi WHERE id_transaksi = $id AND status_transaksi = 'Ditahan' LIMIT 1"
+            ));
+            if (!$cek) {
+                throw new Exception('Pesanan ditahan tidak ditemukan atau sudah diproses');
+            }
+
+            if (!mysqli_query($conn, "DELETE FROM detail_transaksi WHERE id_transaksi = $id")) {
+                throw new Exception(mysqli_error($conn));
+            }
+            if (!mysqli_query($conn, "DELETE FROM transaksi WHERE id_transaksi = $id AND status_transaksi = 'Ditahan'")) {
+                throw new Exception(mysqli_error($conn));
+            }
+
+            mysqli_commit($conn);
+            echo json_encode(['status' => 'success', 'message' => 'Pesanan ditahan berhasil dihapus']);
+        } catch (Exception $e) {
+            mysqli_rollback($conn);
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+        }
     }
 }
 ?>

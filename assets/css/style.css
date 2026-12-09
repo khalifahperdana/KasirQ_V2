@@ -7,7 +7,16 @@
     --text-muted: #6b7280;
 }
 
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
 body {
+    max-width: 100%;
+    overflow-x: hidden;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: var(--bg-gray);
     color: var(--text-dark);
@@ -16,7 +25,31 @@ body {
 .login-left {
     background: linear-gradient(145deg, #ef4444, #dc2626);
     color: white;
-    min-height: 100vh;
+    min-height: 240px;
+}
+
+@media (min-width: 992px) {
+    .login-left {
+        min-height: 100vh;
+    }
+
+    .min-vh-lg-100 {
+        min-height: 100vh;
+    }
+
+    .border-lg-start {
+        border-left: 1px solid #dee2e6 !important;
+    }
+
+    .border-lg-top-0 {
+        border-top: 0 !important;
+    }
+}
+
+/* Keypad PIN Responsif */
+.pin-card {
+    width: 100%;
+    max-width: 360px;
 }
 
 .pin-dot {
@@ -26,23 +59,64 @@ body {
     border: 2px solid #d1d5db;
     display: inline-block;
     margin: 0 6px;
+    transition: all 0.15s;
 }
+
 .pin-dot.active {
     background-color: var(--primary-red);
     border-color: var(--primary-red);
+    transform: scale(1.1);
 }
+
+.pin-keypad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    max-width: 252px;
+    margin: 0 auto;
+}
+
 .pin-btn {
-    width: 72px;
-    height: 56px;
+    width: 100%;
+    height: 54px;
     font-size: 1.25rem;
     font-weight: 600;
     border-radius: 12px;
     background: #fff;
     border: 1px solid #e5e7eb;
+    color: var(--text-dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
     transition: all 0.15s;
 }
-.pin-btn:hover { background: #f3f4f6; }
 
+.pin-btn:hover {
+    background: #f3f4f6;
+}
+
+.pin-btn:active {
+    transform: scale(0.96);
+}
+
+@media (max-width: 380px) {
+    .pin-btn {
+        height: 48px;
+        font-size: 1.1rem;
+    }
+
+    .pin-dot {
+        width: 12px;
+        height: 12px;
+        margin: 0 4px;
+    }
+}
+
+/* Desktop Sidebar (>= 768px) */
 .sidebar {
     width: 84px;
     background: #ffffff;
@@ -51,12 +125,14 @@ body {
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 100;
+    z-index: 1030;
 }
+
 .nav-item-kasirq {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     padding: 12px 6px;
     margin: 8px 10px;
     border-radius: 12px;
@@ -66,13 +142,87 @@ body {
     font-weight: 500;
     cursor: pointer;
     transition: 0.2s;
+    white-space: nowrap;
 }
-.nav-item-kasirq.active, .nav-item-kasirq:hover {
+
+.nav-item-kasirq.active,
+.nav-item-kasirq:hover {
     background-color: var(--soft-red);
     color: var(--primary-red);
 }
+
 .main-content {
     margin-left: 84px;
+    min-width: 0;
+}
+
+/* Mobile Bottom Navigation (< 768px) */
+@media (max-width: 767.98px) {
+    .sidebar {
+        width: 100%;
+        min-height: auto;
+        height: auto;
+        position: fixed;
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        flex-direction: row !important;
+        align-items: center;
+        justify-content: space-around;
+        border-right: none;
+        border-top: 1px solid #e5e7eb;
+        padding: 6px 4px !important;
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    .sidebar > div:first-child {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-around;
+        width: 100%;
+    }
+
+    .sidebar > div:first-child > div.text-center,
+    .sidebar > div:last-child {
+        display: none;
+    }
+
+    .nav-item-kasirq {
+        margin: 0;
+        padding: 6px 4px;
+        font-size: 0.65rem;
+        flex: 1 1 0;
+        border-radius: 10px;
+    }
+
+    .nav-item-kasirq i {
+        font-size: 1.15rem !important;
+        margin-bottom: 2px !important;
+    }
+
+    .main-content {
+        margin-left: 0;
+        padding-bottom: 76px;
+    }
+
+    .product-icon-box {
+        height: 72px;
+        font-size: 1.65rem;
+        margin-bottom: 8px;
+    }
+
+    .product-card {
+        padding: 10px;
+        border-radius: 14px;
+    }
+
+    .cat-pill {
+        flex-shrink: 0;
+        padding: 6px 14px;
+        font-size: 0.8125rem;
+    }
 }
 
 .cat-pill {
@@ -84,7 +234,9 @@ body {
     background: #fff;
     color: var(--text-dark);
     cursor: pointer;
+    white-space: nowrap;
 }
+
 .cat-pill.active {
     background: var(--primary-red);
     color: #fff;
@@ -96,14 +248,17 @@ body {
     border-radius: 16px;
     border: 1px solid #f1f5f9;
     padding: 14px;
+    height: 100%;
     cursor: pointer;
     transition: transform 0.15s, box-shadow 0.15s;
 }
+
 .product-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
     border-color: #fecaca;
 }
+
 .product-icon-box {
     background: var(--soft-red);
     color: var(--primary-red);
@@ -114,6 +269,27 @@ body {
     justify-content: center;
     font-size: 2rem;
     margin-bottom: 12px;
+    overflow: hidden;
+}
+
+.product-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.btn-edit-ditahan {
+    background-color: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+.btn-edit-ditahan:hover,
+.btn-edit-ditahan:focus {
+    background-color: #b91c1c !important;
+    border-color: #b91c1c !important;
+    color: #ffffff !important;
 }
 
 .pay-method-box {
@@ -123,18 +299,39 @@ body {
     text-align: center;
     cursor: pointer;
     background: #fff;
+    transition: all 0.15s;
 }
+
 .pay-method-box.active {
     border-color: var(--primary-red);
     background: var(--soft-red);
     color: var(--primary-red);
 }
 
-.badge-gold { background: #fef3c7; color: #b45309; }
-.badge-silver { background: #e0f2fe; color: #0369a1; }
-.badge-reguler { background: #f3f4f6; color: #4b5563; }
+.badge-gold {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.badge-silver {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+.badge-reguler {
+    background: #f3f4f6;
+    color: #4b5563;
+}
 
 @media print {
-    .sidebar, .col-lg-4, .btn { display: none !important; }
-    .main-content { margin-left: 0 !important; }
+    .sidebar,
+    .col-lg-4,
+    .btn {
+        display: none !important;
+    }
+
+    .main-content {
+        margin-left: 0 !important;
+        padding-bottom: 0 !important;
+    }
 }

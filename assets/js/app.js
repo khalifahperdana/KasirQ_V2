@@ -9,6 +9,7 @@ let activePelangganTier = 'Semua';
 let salesChartInstance = null;
 let laporanIntervalId = null;
 let lastLaporanSignature = '';
+let editingDitahanId = null;
 
 function formatRp(angka) {
     return 'Rp' + Number(angka || 0).toLocaleString('id-ID');
@@ -143,10 +144,16 @@ async function loadMenuKasir() {
         else if (katNama === 'Dessert') icon = 'bi-cake2';
         else if (katNama === 'Snack') icon = 'bi-box';
 
+        let visualHtml = `<i class="bi ${icon}"></i>`;
+        if (item.foto) {
+            const safeFoto = encodeURIComponent(item.foto);
+            visualHtml = `<img src="assets/img/produk/${safeFoto}" alt="${item.nama_produk}" class="product-img" onerror="this.replaceWith(Object.assign(document.createElement('i'), {className: 'bi ${icon}'}))">`;
+        }
+
         grid.innerHTML += `
             <div class="col-6 col-md-4 col-xl-3">
                 <div class="product-card ${isHabis ? 'opacity-50' : ''}" onclick="${isHabis ? '' : `tambahKeKeranjang(${item.id_produk})`}">
-                    <div class="product-icon-box"><i class="bi ${icon}"></i></div>
+                    <div class="product-icon-box">${visualHtml}</div>
                     <div class="fw-semibold text-truncate">${item.nama_produk}</div>
                     <div class="d-flex justify-content-between align-items-center mt-1">
                         <span class="text-danger fw-bold small">${formatRp(harga)}</span>
@@ -195,8 +202,37 @@ function updateCatatanItem(index, val) {
     if (cart[index]) cart[index].catatan = val;
 }
 
-function kosongkanKeranjang() {
+async function kosongkanKeranjang() {
+    if (editingDitahanId) {
+        const yakin = confirm('Hapus pesanan ditahan ini beserta riwayatnya?');
+        if (!yakin) return;
+
+        try {
+            const res = await fetch('api/transaksi.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'delete_ditahan',
+                    id_transaksi: editingDitahanId
+                })
+            });
+            const data = await res.json();
+            if (data.status !== 'success') {
+                alert(data.message || 'Gagal menghapus pesanan ditahan.');
+                return;
+            }
+            if (typeof loadRiwayat === 'function') {
+                loadRiwayat();
+            }
+        } catch (err) {
+            console.error('Gagal menghapus pesanan ditahan:', err);
+            alert('Terjadi kesalahan saat menghapus pesanan ditahan.');
+            return;
+        }
+    }
+
     cart = [];
+    editingDitahanId = null;
     renderKeranjang();
 }
 
@@ -342,6 +378,7 @@ async function prosesTransaksi(statusTrx) {
 
     const payload = {
         action: 'checkout',
+        id_transaksi_ditahan: editingDitahanId,
         id_pelanggan: idPelanggan,
         nomor_meja: nomorMeja,
         tipe_pesanan: tipePesanan,
@@ -366,6 +403,7 @@ async function prosesTransaksi(statusTrx) {
     const data = await res.json();
 
     if (data.status === 'success') {
+        editingDitahanId = null;
         if (statusTrx === 'Ditahan') {
             alert('Pesanan disimpan ke Riwayat (Status: Ditahan, Order ' + data.no_order + ')');
             transaksiBaru();
@@ -387,6 +425,7 @@ async function prosesTransaksi(statusTrx) {
 
 function transaksiBaru() {
     cart = [];
+    editingDitahanId = null;
     renderKeranjang();
     document.getElementById('view-sukses').classList.add('d-none');
     document.getElementById('view-pembayaran').classList.add('d-none');
@@ -431,11 +470,65 @@ async function loadRiwayat() {
                 <td><span class="badge ${badge}">${st}</span></td>
                 <td>
                     <button class="btn btn-sm btn-light border py-0 me-1" onclick="lihatDetailTransaksi(${trx.id_transaksi})">Detail</button>
-                    ${st !== 'Dibatalkan' ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="batalkanTransaksi(${trx.id_transaksi})">Batalkan</button>` : ''}
+                    ${st === 'Ditahan' ? `<button class="btn btn-sm btn-outline-danger py-0 me-1" onclick="editPesananDitahan(${trx.id_transaksi})">Edit</button>` : ''}
+                    ${st === 'Ditahan' ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="batalkanTransaksi(${trx.id_transaksi})">Batalkan</button>` : ''}
                 </td>
             </tr>
         `;
     });
+}
+
+async function editPesananDitahan(id) {
+    try {
+        if (stokCache.length === 0) {
+            await loadMenuKasir();
+        }
+
+        const res  = await fetch(`api/transaksi.php?detail_id=${id}&_=${Date.now()}`, { cache: 'no-store' });
+        const json = await res.json();
+        if (json.status !== 'success' || !json.transaksi) {
+            alert('Gagal memuat pesanan ditahan!');
+            return;
+        }
+
+        const trx   = json.transaksi;
+        const items = Array.isArray(json.items) ? json.items : [];
+
+        editingDitahanId = trx.id_transaksi;
+
+        cart = items.map(it => {
+            const prod = stokCache.find(p => parseInt(p.id_produk) === parseInt(it.id_produk));
+            const stokProduk = prod ? (parseInt(prod.stok) || 0) : 9999;
+            return {
+                id_produk: it.id_produk,
+                nama_produk: it.nama_produk,
+                harga: parseFloat(it.harga_satuan) || 0,
+                qty: parseInt(it.qty) || 1,
+                max_stok: Math.max(stokProduk, parseInt(it.qty) || 1),
+                catatan: it.catatan || ''
+            };
+        });
+
+        const elMeja = document.getElementById('input-no-meja');
+        if (elMeja && trx.nomor_meja) elMeja.value = trx.nomor_meja;
+
+        const radioTipe = document.querySelector(`input[name="tipe_pesanan"][value="${trx.tipe_pesanan}"]`);
+        if (radioTipe) radioTipe.checked = true;
+
+        const elPel = document.getElementById('select-pelanggan-kasir');
+        if (elPel && trx.id_pelanggan) elPel.value = String(trx.id_pelanggan);
+
+        const kasirNav = document.querySelector('.nav-item-kasirq');
+        switchTab('kasir', kasirNav);
+        document.getElementById('view-pembayaran').classList.add('d-none');
+        document.getElementById('view-sukses').classList.add('d-none');
+        document.getElementById('view-katalog').classList.remove('d-none');
+
+        renderKeranjang();
+    } catch (err) {
+        console.error('Gagal mengedit pesanan ditahan:', err);
+        alert('Terjadi kesalahan saat membuka pesanan ditahan.');
+    }
 }
 
 async function lihatDetailTransaksi(id) {
@@ -531,7 +624,6 @@ async function loadStok() {
                 <td>${statusBadge}</td>
                 <td>
                     <button class="btn btn-sm btn-light border py-0 me-1" onclick="bukaModalUbahProduk(${p.id_produk})">Ubah</button>
-                    <button class="btn btn-sm btn-outline-danger py-0 me-1" onclick="tambahStokCepat(${p.id_produk})">+ Stok</button>
                     <button class="btn btn-sm btn-light border text-danger py-0" onclick="hapusProduk(${p.id_produk})"><i class="bi bi-trash"></i></button>
                 </td>
             </tr>
@@ -541,19 +633,19 @@ async function loadStok() {
 
 document.getElementById('form-tambah-produk').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const formData = Object.fromEntries(new FormData(e.target).entries());
-    formData.action = 'create';
+    const formData = new FormData(e.target);
+    formData.append('action', 'create');
 
     const res  = await fetch('api/produk.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: formData
     });
     const data = await res.json();
     if (data.status === 'success') {
         bootstrap.Modal.getInstance(document.getElementById('modalTambahProduk')).hide();
         e.target.reset();
         loadStok();
+        loadMenuKasir();
     } else alert(data.message);
 });
 
@@ -569,23 +661,30 @@ function bukaModalUbahProduk(id) {
     document.getElementById('edit-prod-stok').value     = p.stok;
     document.getElementById('edit-prod-maks').value     = p.stok_maks;
     document.getElementById('edit-prod-batas').value    = p.batas_menipis;
+
+    const formUbah = document.getElementById('form-ubah-produk');
+    const fileInput = formUbah ? formUbah.querySelector('input[type="file"][name="foto"]') : null;
+    if (fileInput) fileInput.value = '';
+    const infoEl = document.getElementById('edit-prod-foto-info');
+    if (infoEl) infoEl.innerText = p.foto ? `Foto saat ini: ${p.foto}` : 'Belum ada foto terpasang (memakai ikon kategori).';
+
     new bootstrap.Modal(document.getElementById('modalUbahProduk')).show();
 }
 
 document.getElementById('form-ubah-produk').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const formData = Object.fromEntries(new FormData(e.target).entries());
-    formData.action = 'update';
+    const formData = new FormData(e.target);
+    formData.append('action', 'update');
 
     const res  = await fetch('api/produk.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: formData
     });
     const data = await res.json();
     if (data.status === 'success') {
         bootstrap.Modal.getInstance(document.getElementById('modalUbahProduk')).hide();
         loadStok();
+        loadMenuKasir();
     } else alert(data.message);
 });
 

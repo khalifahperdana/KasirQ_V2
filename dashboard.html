@@ -18,14 +18,14 @@
                 <i class="bi bi-shop fs-5"></i>
             </div>
         </div>
-        <a class="nav-item-kasirq active" onclick="switchTab('kasir', this)"><i class="bi bi-cart3 fs-5 mb-1"></i>Kasir</a>
-        <a class="nav-item-kasirq" onclick="switchTab('riwayat', this)"><i class="bi bi-clock-history fs-5 mb-1"></i>Riwayat</a>
-        <a class="nav-item-kasirq" onclick="switchTab('stok', this)"><i class="bi bi-box-seam fs-5 mb-1"></i>Stok</a>
-        <a class="nav-item-kasirq" onclick="switchTab('laporan', this)"><i class="bi bi-bar-chart-line fs-5 mb-1"></i>Laporan</a>
-        <a class="nav-item-kasirq" onclick="switchTab('pelanggan', this)"><i class="bi bi-people fs-5 mb-1"></i>Pelanggan</a>
+        <a class="nav-item-kasirq active" onclick="switchTab('kasir', this)"><i class="bi bi-cart3 fs-5 mb-1"></i><span>Kasir</span></a>
+        <a class="nav-item-kasirq" onclick="switchTab('riwayat', this)"><i class="bi bi-clock-history fs-5 mb-1"></i><span>Riwayat</span></a>
+        <a class="nav-item-kasirq" onclick="switchTab('stok', this)"><i class="bi bi-box-seam fs-5 mb-1"></i><span>Stok</span></a>
+        <a class="nav-item-kasirq" onclick="switchTab('laporan', this)"><i class="bi bi-bar-chart-line fs-5 mb-1"></i><span>Laporan</span></a>
+        <a class="nav-item-kasirq" onclick="switchTab('pelanggan', this)"><i class="bi bi-people fs-5 mb-1"></i><span>Pelanggan</span></a>
     </div>
     <div>
-        <a class="nav-item-kasirq text-danger" onclick="logoutKasir()"><i class="bi bi-box-arrow-left fs-5 mb-1"></i>Keluar</a>
+        <a class="nav-item-kasirq text-danger" onclick="logoutKasir()"><i class="bi bi-box-arrow-left fs-5 mb-1"></i><span>Keluar</span></a>
     </div>
 </div>
 
@@ -33,15 +33,15 @@
 
     <!-- TAB 1: KASIR & PEMBAYARAN -->
     <div id="tab-kasir" class="container-fluid p-0">
-        <div class="row g-0 min-vh-100">
-            <div class="col-lg-8 p-4">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <div class="input-group" style="max-width: 380px;">
+        <div class="row g-0 min-vh-lg-100">
+            <div class="col-lg-8 p-3 p-md-4">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3 mb-4">
+                    <div class="input-group w-100" style="max-width: 380px;">
                         <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
                         <input type="text" id="search-menu" class="form-control border-start-0" placeholder="Cari menu atau SKU..." onkeyup="loadMenuKasir()">
                     </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <div id="user-inisial" class="rounded-circle bg-danger-subtle text-danger fw-bold d-flex align-items-center justify-content-center" style="width:38px;height:38px;">BS</div>
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <div id="user-inisial" class="rounded-circle bg-danger-subtle text-danger fw-bold d-flex align-items-center justify-content-center flex-shrink-0" style="width:38px;height:38px;">BS</div>
                         <div class="small lh-1">
                             <div id="user-nama" class="fw-bold">Budi Santoso</div>
                             <span id="user-shift" class="text-muted" style="font-size: 0.75rem;">Kasir · Shift Pagi</span>
@@ -51,45 +51,45 @@
 
                 <!-- Katalog Produk -->
                 <div id="view-katalog">
-                    <div class="d-flex gap-2 flex-wrap mb-4" id="kategori-pills">
+                    <div class="d-flex gap-2 flex-nowrap flex-md-wrap overflow-auto pb-2 pb-md-0 mb-3 mb-md-4" id="kategori-pills">
                         <button class="cat-pill active" onclick="filterKategori('Semua', this)">Semua Menu</button>
                     </div>
-                    <div class="row g-3" id="grid-produk"></div>
+                    <div class="row g-2 g-md-3" id="grid-produk"></div>
                 </div>
 
                 <!-- Pembayaran Tunai / QRIS / Kartu -->
                 <div id="view-pembayaran" class="d-none">
                     <button class="btn btn-light border mb-3 btn-sm" onclick="kembaliKeKatalog()"><i class="bi bi-arrow-left"></i> Kembali ke Menu</button>
 
-                    <div id="pay-screen-Tunai" class="card border-0 shadow-sm rounded-4 p-4">
+                    <div id="pay-screen-Tunai" class="card border-0 shadow-sm rounded-4 p-3 p-md-4">
                         <h4 class="fw-bold mb-1">Pembayaran Tunai</h4>
                         <p class="text-muted small mb-4">Masukkan nominal uang yang diterima dari pelanggan</p>
                         <small class="text-muted fw-semibold">TOTAL TAGIHAN</small>
                         <h2 class="text-danger fw-bold mb-3" id="tunai-total-tagihan">Rp0</h2>
 
                         <label class="form-label small fw-semibold">Uang diterima</label>
-                        <input type="number" id="input-uang-diterima" class="form-control form-control-lg mb-3" style="max-width: 260px;" oninput="hitungKembalian()">
+                        <input type="number" id="input-uang-diterima" class="form-control form-control-lg mb-3 w-100" style="max-width: 280px;" oninput="hitungKembalian()">
 
                         <label class="form-label small text-muted">Nominal cepat</label>
                         <div class="d-flex gap-2 flex-wrap mb-4" id="nominal-cepat-box"></div>
 
-                        <div class="p-3 rounded-3 bg-success-subtle text-success mb-4" style="max-width: 260px;">
+                        <div class="p-3 rounded-3 bg-success-subtle text-success mb-4 w-100" style="max-width: 280px;">
                             <small class="fw-semibold d-block">KEMBALIAN</small>
                             <span class="fs-4 fw-bold" id="tunai-kembalian">Rp0</span>
                         </div>
-                        <button class="btn btn-danger btn-lg px-4" onclick="prosesTransaksi('Selesai')">Proses Pembayaran</button>
+                        <button class="btn btn-danger btn-lg px-4 w-100 w-sm-auto" onclick="prosesTransaksi('Selesai')">Proses Pembayaran</button>
                     </div>
 
-                    <div id="pay-screen-QRIS" class="card border-0 shadow-sm rounded-4 p-4 d-none">
+                    <div id="pay-screen-QRIS" class="card border-0 shadow-sm rounded-4 p-3 p-md-4 d-none">
                         <h4 class="fw-bold mb-1">Pembayaran QRIS</h4>
                         <p class="text-muted small mb-4">Pindai kode QR menggunakan aplikasi pembayaran pelanggan</p>
-                        <div class="row align-items-center">
+                        <div class="row align-items-center g-3">
                             <div class="col-md-5 text-center border rounded-4 p-4">
                                 <p class="fw-semibold mb-2">Scan untuk membayar</p>
                                 <i class="bi bi-qr-code" style="font-size: 130px;"></i>
                                 <div class="small text-muted mt-2">NMID · ID102003040506</div>
                             </div>
-                            <div class="col-md-7 ps-md-4 mt-3 mt-md-0">
+                            <div class="col-md-7 ps-md-4">
                                 <small class="text-muted">TOTAL PEMBAYARAN</small>
                                 <h2 class="text-danger fw-bold mb-3" id="qris-total-tagihan">Rp0</h2>
                                 <ol class="small text-muted ps-3 mb-3">
@@ -99,12 +99,12 @@
                                     <li>Konfirmasi pembayaran di aplikasi</li>
                                 </ol>
                                 <div class="alert alert-warning py-2 small"><i class="bi bi-clock"></i> Menunggu pembayaran pelanggan</div>
-                                <button class="btn btn-danger px-4" onclick="prosesTransaksi('Selesai')">Konfirmasi Pembayaran Diterima</button>
+                                <button class="btn btn-danger px-4 w-100 w-md-auto" onclick="prosesTransaksi('Selesai')">Konfirmasi Pembayaran Diterima</button>
                             </div>
                         </div>
                     </div>
 
-                    <div id="pay-screen-Kartu" class="card border-0 shadow-sm rounded-4 p-4 d-none">
+                    <div id="pay-screen-Kartu" class="card border-0 shadow-sm rounded-4 p-3 p-md-4 d-none">
                         <h4 class="fw-bold mb-1">Pembayaran Kartu</h4>
                         <p class="text-muted small mb-4">Pilih jenis kartu dan masukkan detail transaksi EDC</p>
                         <small class="text-muted">TOTAL PEMBAYARAN</small>
@@ -120,15 +120,15 @@
                             </div>
                         </div>
 
-                        <div class="mb-3" style="max-width: 360px;">
+                        <div class="mb-3 w-100" style="max-width: 360px;">
                             <label class="form-label small fw-semibold">Nomor kartu</label>
                             <input type="text" id="kartu-nomor" class="form-control" placeholder="**** **** **** 1234" maxlength="19">
                         </div>
-                        <div class="mb-3" style="max-width: 360px;">
+                        <div class="mb-3 w-100" style="max-width: 360px;">
                             <label class="form-label small fw-semibold">Nama pemegang kartu</label>
                             <input type="text" id="kartu-nama" class="form-control" placeholder="NAMA PADA KARTU">
                         </div>
-                        <div class="row g-2 mb-4" style="max-width: 360px;">
+                        <div class="row g-2 mb-4 w-100" style="max-width: 360px;">
                             <div class="col-6">
                                 <label class="form-label small fw-semibold">Masa berlaku</label>
                                 <input type="text" id="kartu-exp" class="form-control" placeholder="MM/YY" maxlength="5">
@@ -138,13 +138,13 @@
                                 <input type="password" id="kartu-cvv" class="form-control" placeholder="***" maxlength="4">
                             </div>
                         </div>
-                        <button class="btn btn-danger btn-lg px-4" onclick="prosesTransaksi('Selesai')">Lanjutkan Pembayaran</button>
+                        <button class="btn btn-danger btn-lg px-4 w-100 w-sm-auto" onclick="prosesTransaksi('Selesai')">Lanjutkan Pembayaran</button>
                     </div>
                 </div>
 
                 <!-- Pembayaran Berhasil -->
                 <div id="view-sukses" class="d-none">
-                    <div class="card border-0 shadow-sm rounded-4 p-5 text-center mx-auto" style="max-width: 520px;">
+                    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 text-center mx-auto" style="max-width: 520px;">
                         <div class="rounded-circle bg-success-subtle text-success mx-auto d-flex align-items-center justify-content-center mb-3" style="width:64px;height:64px;">
                             <i class="bi bi-check-lg fs-2"></i>
                         </div>
@@ -160,7 +160,7 @@
                             <div class="d-flex justify-content-between"><span class="text-muted">Kembalian</span><strong id="sukses-kembalian">Rp0</strong></div>
                         </div>
 
-                        <div class="d-flex justify-content-center gap-2">
+                        <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
                             <button class="btn btn-outline-secondary px-4" onclick="window.print()"><i class="bi bi-printer"></i> Cetak Struk</button>
                             <button class="btn btn-danger px-4" onclick="transaksiBaru()">Transaksi Baru</button>
                         </div>
@@ -169,7 +169,7 @@
             </div>
 
             <!-- Panel Kanan: Keranjang -->
-            <div class="col-lg-4 bg-white border-start p-4 d-flex flex-column justify-content-between min-vh-100">
+            <div class="col-lg-4 bg-white border-top border-lg-top-0 border-lg-start p-3 p-md-4 d-flex flex-column justify-content-between min-vh-lg-100">
                 <div>
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <div>
@@ -177,7 +177,7 @@
                             <small class="text-muted" id="cart-count-label">0 item</small>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <input type="text" id="input-no-meja" class="form-control form-control-sm text-center" style="width:72px;" value="05" placeholder="Meja">
+                            <input type="text" id="input-no-meja" class="form-control form-control-sm text-center" style="width:72px;" value="" placeholder="No Meja">
                             <button class="btn btn-sm btn-light text-danger" onclick="kosongkanKeranjang()" title="Hapus Semua"><i class="bi bi-trash"></i></button>
                         </div>
                     </div>
@@ -202,7 +202,7 @@
                     </div>
                 </div>
 
-                <div class="border-top pt-3">
+                <div class="border-top pt-3 mt-3">
                     <div class="d-flex justify-content-between small mb-1">
                         <span class="text-muted">Subtotal</span>
                         <span class="fw-semibold" id="summary-subtotal">Rp0</span>
@@ -251,20 +251,20 @@
     </div>
 
     <!-- TAB 2: RIWAYAT TRANSAKSI -->
-    <div id="tab-riwayat" class="p-4 d-none">
+    <div id="tab-riwayat" class="p-3 p-md-4 d-none">
         <h3 class="fw-bold mb-1">Riwayat Transaksi</h3>
         <p class="text-muted small mb-4">Pantau seluruh status transaksi selesai, ditahan, dan dibatalkan</p>
 
         <div class="row g-3 mb-4">
-            <div class="col-md-4"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Total Transaksi</small><h3 class="fw-bold mb-0" id="riw-total-trx">0</h3></div></div>
-            <div class="col-md-4"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Total Penjualan</small><h3 class="fw-bold text-success mb-0" id="riw-total-sales">Rp0</h3></div></div>
-            <div class="col-md-4"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Rata-rata / Transaksi</small><h3 class="fw-bold text-primary mb-0" id="riw-rata">Rp0</h3></div></div>
+            <div class="col-12 col-md-4"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Total Transaksi</small><h3 class="fw-bold mb-0" id="riw-total-trx">0</h3></div></div>
+            <div class="col-12 col-md-4"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Total Penjualan</small><h3 class="fw-bold text-success mb-0" id="riw-total-sales">Rp0</h3></div></div>
+            <div class="col-12 col-md-4"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Rata-rata / Transaksi</small><h3 class="fw-bold text-primary mb-0" id="riw-rata">Rp0</h3></div></div>
         </div>
 
-        <div class="card border-0 shadow-sm rounded-4 p-4">
-            <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
-                <input type="text" id="search-riwayat" class="form-control" style="max-width: 300px;" placeholder="Cari no. order atau pelanggan..." onkeyup="loadRiwayat()">
-                <div class="d-flex gap-2 flex-wrap">
+        <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 mb-3">
+                <input type="text" id="search-riwayat" class="form-control w-100" style="max-width: 300px;" placeholder="Cari no. order atau pelanggan..." onkeyup="loadRiwayat()">
+                <div class="d-flex gap-2 flex-nowrap flex-md-wrap overflow-auto pb-1 pb-md-0">
                     <button class="cat-pill active" onclick="filterRiwayat('Semua', this)">Semua</button>
                     <button class="cat-pill" onclick="filterRiwayat('Selesai', this)">Selesai</button>
                     <button class="cat-pill" onclick="filterRiwayat('Ditahan', this)">Ditahan</button>
@@ -272,7 +272,7 @@
                 </div>
             </div>
             <div class="table-responsive">
-                <table class="table align-middle">
+                <table class="table align-middle text-nowrap">
                     <thead class="table-light small">
                         <tr><th>No. Order</th><th>Waktu</th><th>Pelanggan</th><th>Tipe</th><th>Metode</th><th>Total</th><th>Status</th><th>Aksi</th></tr>
                     </thead>
@@ -283,34 +283,34 @@
     </div>
 
     <!-- TAB 3: MANAJEMEN STOK -->
-    <div id="tab-stok" class="p-4 d-none">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+    <div id="tab-stok" class="p-3 p-md-4 d-none">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3 mb-4">
             <div>
                 <h3 class="fw-bold mb-1">Manajemen Stok</h3>
                 <p class="text-muted small mb-0">Pantau persediaan produk, tambah produk baru, dan restock</p>
             </div>
-            <button class="btn btn-danger fw-semibold" data-bs-toggle="modal" data-bs-target="#modalTambahProduk">+ Tambah Produk</button>
+            <button class="btn btn-danger fw-semibold w-100 w-sm-auto" data-bs-toggle="modal" data-bs-target="#modalTambahProduk">+ Tambah Produk</button>
         </div>
 
         <div class="row g-3 mb-4">
-            <div class="col-md-3"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Total Produk</small><h3 class="fw-bold mb-0" id="stok-total-produk">0</h3></div></div>
-            <div class="col-md-3"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Stok Menipis</small><h3 class="fw-bold text-warning mb-0" id="stok-menipis">0</h3></div></div>
-            <div class="col-md-3"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Stok Habis</small><h3 class="fw-bold text-danger mb-0" id="stok-habis">0</h3></div></div>
-            <div class="col-md-3"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Nilai Stok</small><h3 class="fw-bold text-success mb-0" id="stok-nilai">Rp0</h3></div></div>
+            <div class="col-6 col-md-3"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Total Produk</small><h3 class="fw-bold mb-0" id="stok-total-produk">0</h3></div></div>
+            <div class="col-6 col-md-3"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Stok Menipis</small><h3 class="fw-bold text-warning mb-0" id="stok-menipis">0</h3></div></div>
+            <div class="col-6 col-md-3"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Stok Habis</small><h3 class="fw-bold text-danger mb-0" id="stok-habis">0</h3></div></div>
+            <div class="col-6 col-md-3"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Nilai Stok</small><h3 class="fw-bold text-success mb-0" id="stok-nilai">Rp0</h3></div></div>
         </div>
 
-        <div class="card border-0 shadow-sm rounded-4 p-4">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-                <div class="input-group" style="max-width: 260px;">
+        <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4">
+            <div class="d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-2 mb-4">
+                <div class="input-group w-100" style="max-width: 260px;">
                     <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
                     <input type="text" id="search-stok" class="form-control border-start-0" placeholder="Cari produk atau SKU..." onkeyup="loadStok()">
                 </div>
-                <div class="d-flex gap-2 flex-wrap align-items-center" id="stok-kategori-pills">
+                <div class="d-flex gap-2 flex-nowrap flex-md-wrap overflow-auto pb-1 pb-md-0 align-items-center" id="stok-kategori-pills">
                     <button class="cat-pill active" onclick="filterKategoriStok('Semua', this)">Semua Menu</button>
                 </div>
             </div>
             <div class="table-responsive">
-                <table class="table align-middle">
+                <table class="table align-middle text-nowrap">
                     <thead class="table-light small">
                         <tr><th>Produk & SKU</th><th>Kategori</th><th>Harga Jual</th><th>Level Stok</th><th>Status</th><th>Aksi</th></tr>
                     </thead>
@@ -321,19 +321,19 @@
     </div>
 
    <!-- TAB 4: LAPORAN PENJUALAN -->
-    <div id="tab-laporan" class="p-4 d-none">
+    <div id="tab-laporan" class="p-3 p-md-4 d-none">
         <h3 class="fw-bold mb-1">Laporan Penjualan</h3>
         <p class="text-muted small mb-4">Analisis pendapatan, diagram batang penjualan, dan produk terlaris</p>
 
         <div class="row g-3 mb-4">
-            <div class="col-md-4"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Total Pendapatan</small><h3 class="fw-bold text-danger mb-0" id="lap-total">Rp0</h3></div></div>
-            <div class="col-md-4"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Jumlah Transaksi</small><h3 class="fw-bold mb-0" id="lap-jumlah">0</h3></div></div>
-            <div class="col-md-4"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Rata-rata Transaksi</small><h3 class="fw-bold mb-0" id="lap-rata">Rp0</h3></div></div>
+            <div class="col-12 col-md-4"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Total Pendapatan</small><h3 class="fw-bold text-danger mb-0" id="lap-total">Rp0</h3></div></div>
+            <div class="col-12 col-md-4"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Jumlah Transaksi</small><h3 class="fw-bold mb-0" id="lap-jumlah">0</h3></div></div>
+            <div class="col-12 col-md-4"><div class="card border-0 shadow-sm p-3 rounded-4"><small class="text-muted">Rata-rata Transaksi</small><h3 class="fw-bold mb-0" id="lap-rata">Rp0</h3></div></div>
         </div>
 
         <div class="row g-4">
             <div class="col-lg-7">
-                <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4 h-100">
                     <h6 class="fw-bold mb-3">Diagram Batang Penjualan</h6>
                     <div style="position: relative; height: 320px; width: 100%;">
                         <canvas id="chartPenjualan"></canvas>
@@ -341,7 +341,7 @@
                 </div>
             </div>
             <div class="col-lg-5">
-                <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4 h-100">
                     <h6 class="fw-bold mb-3">Produk Terlaris</h6>
                     <div id="list-top-produk"></div>
                 </div>
@@ -350,19 +350,19 @@
     </div>
 
     <!-- TAB 5: DATA PELANGGAN -->
-    <div id="tab-pelanggan" class="p-4 d-none">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+    <div id="tab-pelanggan" class="p-3 p-md-4 d-none">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3 mb-4">
             <div>
                 <h3 class="fw-bold mb-1">Data Pelanggan</h3>
                 <p class="text-muted small mb-0">Kelola kategori Gold, Silver, Reguler, dan riwayat belanja</p>
             </div>
-            <button class="btn btn-danger fw-semibold" data-bs-toggle="modal" data-bs-target="#modalTambahPelanggan">+ Tambah Pelanggan</button>
+            <button class="btn btn-danger fw-semibold w-100 w-sm-auto" data-bs-toggle="modal" data-bs-target="#modalTambahPelanggan">+ Tambah Pelanggan</button>
         </div>
 
-        <div class="card border-0 shadow-sm rounded-4 p-4">
-            <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
-                <input type="text" id="search-pelanggan" class="form-control" style="max-width: 300px;" placeholder="Cari nama atau no. HP..." onkeyup="loadPelanggan()">
-                <div class="d-flex gap-2 flex-wrap">
+        <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center gap-2 mb-3">
+                <input type="text" id="search-pelanggan" class="form-control w-100" style="max-width: 300px;" placeholder="Cari nama atau no. HP..." onkeyup="loadPelanggan()">
+                <div class="d-flex gap-2 flex-nowrap flex-md-wrap overflow-auto pb-1 pb-md-0">
                     <button class="cat-pill active" onclick="filterPelanggan('Semua', this)">Semua</button>
                     <button class="cat-pill" onclick="filterPelanggan('Gold', this)">Gold</button>
                     <button class="cat-pill" onclick="filterPelanggan('Silver', this)">Silver</button>
@@ -370,7 +370,7 @@
                 </div>
             </div>
             <div class="table-responsive">
-                <table class="table align-middle">
+                <table class="table align-middle text-nowrap">
                     <thead class="table-light small">
                         <tr><th>Pelanggan</th><th>No. HP</th><th>Kategori</th><th>Transaksi</th><th>Total Belanja</th><th>Terakhir</th><th>Aksi</th></tr>
                     </thead>
@@ -383,7 +383,7 @@
 
 <!-- MODAL TAMBAH PRODUK -->
 <div class="modal fade" id="modalTambahProduk" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
         <form id="form-tambah-produk" class="modal-content">
             <div class="modal-header"><h5 class="modal-title fw-bold">Tambah Produk Baru</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
@@ -405,14 +405,14 @@
                     <div class="col-4"><label class="small fw-semibold">Batas Menipis</label><input type="number" name="batas_menipis" class="form-control" value="5" required></div>
                 </div>
             </div>
-            <div class="modal-footer"><button type="submit" class="btn btn-danger">Simpan Produk</button></div>
+            <div class="modal-footer"><button type="submit" class="btn btn-danger w-100 w-sm-auto">Simpan Produk</button></div>
         </form>
     </div>
 </div>
 
 <!-- MODAL UBAH PRODUK -->
 <div class="modal fade" id="modalUbahProduk" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
         <form id="form-ubah-produk" class="modal-content">
             <div class="modal-header"><h5 class="modal-title fw-bold">Ubah Produk</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
@@ -435,14 +435,14 @@
                     <div class="col-4"><label class="small fw-semibold">Batas Menipis</label><input type="number" name="batas_menipis" id="edit-prod-batas" class="form-control" required></div>
                 </div>
             </div>
-            <div class="modal-footer"><button type="submit" class="btn btn-danger">Update Produk</button></div>
+            <div class="modal-footer"><button type="submit" class="btn btn-danger w-100 w-sm-auto">Update Produk</button></div>
         </form>
     </div>
 </div>
 
 <!-- MODAL TAMBAH PELANGGAN -->
 <div class="modal fade" id="modalTambahPelanggan" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
         <form id="form-tambah-pelanggan" class="modal-content">
             <div class="modal-header"><h5 class="modal-title fw-bold">Tambah Pelanggan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
@@ -457,14 +457,14 @@
                     </select>
                 </div>
             </div>
-            <div class="modal-footer"><button type="submit" class="btn btn-danger">Simpan Pelanggan</button></div>
+            <div class="modal-footer"><button type="submit" class="btn btn-danger w-100 w-sm-auto">Simpan Pelanggan</button></div>
         </form>
     </div>
 </div>
 
 <!-- MODAL UBAH PELANGGAN -->
 <div class="modal fade" id="modalUbahPelanggan" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
         <form id="form-ubah-pelanggan" class="modal-content">
             <div class="modal-header"><h5 class="modal-title fw-bold">Ubah Pelanggan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
@@ -480,14 +480,14 @@
                     </select>
                 </div>
             </div>
-            <div class="modal-footer"><button type="submit" class="btn btn-danger">Update Pelanggan</button></div>
+            <div class="modal-footer"><button type="submit" class="btn btn-danger w-100 w-sm-auto">Update Pelanggan</button></div>
         </form>
     </div>
 </div>
 
 <!-- MODAL DETAIL TRANSAKSI -->
 <div class="modal fade" id="modalDetailTransaksi" tabindex="-1">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
         <div class="modal-content">
             <div class="modal-header"><h5 class="modal-title fw-bold" id="detail-trx-judul">Detail Transaksi</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body small" id="detail-trx-body"></div>
