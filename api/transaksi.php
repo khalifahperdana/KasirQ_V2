@@ -218,35 +218,32 @@ if ($method === 'GET') {
         $id = (int)($input['id_transaksi'] ?? 0);
         mysqli_query($conn, "UPDATE transaksi SET status_transaksi = 'Dibatalkan', status_pembayaran = 'Batal' WHERE id_transaksi = $id");
         echo json_encode(['status' => 'success', 'message' => 'Transaksi dibatalkan']);
-    } elseif ($action === 'delete_ditahan') {
+    } elseif ($action === 'delete_ditahan' || $action === 'cancel_ditahan') {
         $id = (int)($input['id_transaksi'] ?? 0);
         if ($id <= 0) {
             echo json_encode(['status' => 'error', 'message' => 'ID transaksi tidak valid']);
             exit;
         }
 
-        mysqli_begin_transaction($conn);
-        try {
-            $cek = mysqli_fetch_assoc(mysqli_query(
-                $conn,
-                "SELECT id_transaksi FROM transaksi WHERE id_transaksi = $id AND status_transaksi = 'Ditahan' LIMIT 1"
-            ));
-            if (!$cek) {
-                throw new Exception('Pesanan ditahan tidak ditemukan atau sudah diproses');
-            }
+        $cek = mysqli_fetch_assoc(mysqli_query(
+            $conn,
+            "SELECT id_transaksi, no_order FROM transaksi WHERE id_transaksi = $id AND status_transaksi = 'Ditahan' LIMIT 1"
+        ));
+        if (!$cek) {
+            echo json_encode(['status' => 'error', 'message' => 'Pesanan ditahan tidak ditemukan atau sudah diproses']);
+            exit;
+        }
 
-            if (!mysqli_query($conn, "DELETE FROM detail_transaksi WHERE id_transaksi = $id")) {
-                throw new Exception(mysqli_error($conn));
-            }
-            if (!mysqli_query($conn, "DELETE FROM transaksi WHERE id_transaksi = $id AND status_transaksi = 'Ditahan'")) {
-                throw new Exception(mysqli_error($conn));
-            }
-
-            mysqli_commit($conn);
-            echo json_encode(['status' => 'success', 'message' => 'Pesanan ditahan berhasil dihapus']);
-        } catch (Exception $e) {
-            mysqli_rollback($conn);
-            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+        $q = "UPDATE transaksi
+              SET status_transaksi = 'Dibatalkan', status_pembayaran = 'Batal'
+              WHERE id_transaksi = $id AND status_transaksi = 'Ditahan'";
+        if (mysqli_query($conn, $q)) {
+            echo json_encode([
+                'status'  => 'success',
+                'message' => 'Pesanan ' . $cek['no_order'] . ' dipindahkan ke riwayat Dibatalkan'
+            ]);
+        } else {
+            echo json_encode(['status' => 'error', 'message' => mysqli_error($conn)]);
         }
     }
 }

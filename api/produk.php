@@ -65,7 +65,17 @@ if ($method === 'GET') {
         ]
     ]);
 } elseif ($method === 'POST') {
-    $input       = json_decode(file_get_contents('php://input'), true) ?? [];
+    $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+    if (!empty($_POST)) {
+        $input = $_POST;
+    } elseif (stripos($contentType, 'application/json') !== false) {
+        $input = json_decode(file_get_contents('php://input'), true) ?? [];
+    } else {
+        $rawBody = file_get_contents('php://input');
+        $decoded = json_decode($rawBody, true);
+        $input = is_array($decoded) ? $decoded : $_POST;
+    }
+
     $action      = $input['action'] ?? 'create';
     $id_pengguna = (int)($_SESSION['user']['id_pengguna'] ?? 1);
 
@@ -114,6 +124,11 @@ if ($method === 'GET') {
         $stok          = (int)($input['stok'] ?? 0);
         $stok_maks     = (int)($input['stok_maks'] ?? 50);
         $batas_menipis = (int)($input['batas_menipis'] ?? 5);
+
+        if ($id_produk <= 0) {
+            echo json_encode(['status' => 'error', 'message' => 'ID produk tidak valid']);
+            exit;
+        }
 
         $cekKat = mysqli_query($conn, "SELECT id_kategori FROM kategori WHERE nama_kategori = '$nama_kat' LIMIT 1");
         if ($rowKat = mysqli_fetch_assoc($cekKat)) {
