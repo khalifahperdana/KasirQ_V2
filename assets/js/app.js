@@ -5,7 +5,11 @@ let activeKategori = 'Semua';
 let activeKategoriStok = 'Semua';
 let activeMetode = 'Tunai';
 let activeRiwayatStatus = 'Semua';
+let activeRiwayatKasir = 'Semua';
 let activePelangganTier = 'Semua';
+let activeLaporanMinggu = 'Semua';
+let expandedMingguSet = new Set();
+let mingguDetailCache = {};
 let salesChartInstance = null;
 let laporanIntervalId = null;
 let lastLaporanSignature = '';
@@ -13,6 +17,15 @@ let editingDitahanId = null;
 
 function formatRp(angka) {
     return 'Rp' + Number(angka || 0).toLocaleString('id-ID');
+}
+
+function escapeHtml(text) {
+    return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 function buatInisial(nama) {
@@ -58,6 +71,7 @@ function isLaporanTabVisible() {
 
 function resetLaporanCache() {
     lastLaporanSignature = '';
+    mingguDetailCache = {};
 }
 
 function refreshLaporanRealtime() {
@@ -110,7 +124,7 @@ function renderKategoriPills(listKat) {
 
     let html = `<button class="cat-pill ${activeKategori === 'Semua' ? 'active' : ''}" onclick="filterKategori('Semua', this)">Semua Menu</button>`;
     merged.forEach(kat => {
-        html += `<button class="cat-pill ${activeKategori === kat ? 'active' : ''}" onclick="filterKategori('${kat}', this)">${kat}</button>`;
+        html += `<button class="cat-pill ${activeKategori === kat ? 'active' : ''}" onclick="filterKategori('${escapeHtml(kat)}', this)">${escapeHtml(kat)}</button>`;
     });
     pillsEl.innerHTML = html;
 }
@@ -147,14 +161,14 @@ async function loadMenuKasir() {
         let visualHtml = `<i class="bi ${icon}"></i>`;
         if (item.foto) {
             const safeFoto = encodeURIComponent(item.foto);
-            visualHtml = `<img src="assets/img/produk/${safeFoto}" alt="${item.nama_produk}" class="product-img" onerror="this.replaceWith(Object.assign(document.createElement('i'), {className: 'bi ${icon}'}))">`;
+            visualHtml = `<img src="assets/img/produk/${safeFoto}" alt="${escapeHtml(item.nama_produk)}" class="product-img" onerror="this.replaceWith(Object.assign(document.createElement('i'), {className: 'bi ${icon}'}))">`;
         }
 
         grid.innerHTML += `
             <div class="col-6 col-md-4 col-xl-3">
                 <div class="product-card ${isHabis ? 'opacity-50' : ''}" onclick="${isHabis ? '' : `tambahKeKeranjang(${item.id_produk})`}">
                     <div class="product-icon-box">${visualHtml}</div>
-                    <div class="fw-semibold text-truncate">${item.nama_produk}</div>
+                    <div class="fw-semibold text-truncate">${escapeHtml(item.nama_produk)}</div>
                     <div class="d-flex justify-content-between align-items-center mt-1">
                         <span class="text-danger fw-bold small">${formatRp(harga)}</span>
                         <span class="badge ${isHabis ? 'bg-danger' : 'bg-light text-dark'}">Stok: ${stok}</span>
@@ -278,7 +292,7 @@ function renderKeranjang() {
                 <div class="border-bottom py-2">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <div class="fw-semibold small">${item.nama_produk}</div>
+                            <div class="fw-semibold small">${escapeHtml(item.nama_produk)}</div>
                             <small class="text-muted">${formatRp(item.harga)}</small>
                         </div>
                         <div class="d-flex align-items-center gap-2">
@@ -288,7 +302,7 @@ function renderKeranjang() {
                             <span class="small fw-bold ms-2" style="min-width:72px;text-align:right;">${formatRp(item.harga * item.qty)}</span>
                         </div>
                     </div>
-                    <input type="text" class="form-control form-control-sm mt-1 py-0" style="font-size:0.75rem;" placeholder="Catatan (misal: less sugar, pedas)..." value="${item.catatan}" onchange="updateCatatanItem(${idx}, this.value)">
+                    <input type="text" class="form-control form-control-sm mt-1 py-0" style="font-size:0.75rem;" placeholder="Catatan (misal: less sugar, pedas)..." value="${escapeHtml(item.catatan)}" onchange="updateCatatanItem(${idx}, this.value)">
                 </div>
             `;
         });
@@ -363,7 +377,6 @@ async function prosesTransaksi(statusTrx) {
     const tipePesanan = document.querySelector('input[name="tipe_pesanan"]:checked').value;
     const idPelanggan = document.getElementById('select-pelanggan-kasir').value;
     const nomorMeja   = document.getElementById('input-no-meja').value || '';
-    
 
     let uangDiterima = calc.total;
     let kembalian    = 0;
@@ -451,10 +464,76 @@ function filterRiwayat(status, btn) {
     loadRiwayat();
 }
 
+function renderKasirPills(kasirList, rows = []) {
+    const container = document.getElementById('filter-kasir-pills');
+    if (!container) return;
+
+    let list = Array.isArray(kasirList) ? kasirList : [];
+    if (list.length === 0 && Array.isArray(rows) && rows.length > 0) {
+        const map = new Map();
+        rows.forEach(trx => {
+            if (trx.id_pengguna && !map.has(String(trx.id_pengguna))) {
+                map.set(String(trx.id_pengguna), {
+                    id_pengguna: trx.id_pengguna,
+                    nama_lengkap: trx.nama_kasir || 'Kasir'
+                });
+            }
+        });
+        list = Array.from(map.values());
+    }
+
+    const exists = list.some(k => String(k.id_pengguna) === String(activeRiwayatKasir));
+    if (!exists) activeRiwayatKasir = 'Semua';
+
+    let html = `<span class="small text-muted fw-semibold me-1">Kasir:</span>`;
+    html += `<button type="button" class="cat-pill ${activeRiwayatKasir === 'Semua' ? 'active' : ''}" data-kasir="Semua" onclick="filterKasirRiwayat('Semua', this)">Semua Kasir</button>`;
+
+    list.forEach(k => {
+        const id = String(k.id_pengguna);
+        const isActive = String(activeRiwayatKasir) === id;
+        const label = k.jumlah_trx ? `${k.nama_lengkap} (${k.jumlah_trx})` : k.nama_lengkap;
+        html += `<button type="button" class="cat-pill ${isActive ? 'active' : ''}" data-kasir="${escapeHtml(id)}" onclick="filterKasirRiwayat('${escapeHtml(id)}', this)">${escapeHtml(label)}</button>`;
+    });
+
+    container.innerHTML = html;
+}
+
+function filterKasirRiwayat(idKasir, btn) {
+    activeRiwayatKasir = idKasir || 'Semua';
+
+    const sel = document.getElementById('filter-kasir-riwayat');
+    if (sel) sel.value = activeRiwayatKasir;
+
+    document.querySelectorAll('#filter-kasir-pills .cat-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.kasir === String(activeRiwayatKasir));
+    });
+    if (btn) {
+        document.querySelectorAll('#filter-kasir-pills .cat-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    loadRiwayat();
+}
+
 async function loadRiwayat() {
     const search = document.getElementById('search-riwayat').value;
-    const res    = await fetch(`api/transaksi.php?status=${encodeURIComponent(activeRiwayatStatus)}&search=${encodeURIComponent(search)}&_=${Date.now()}`, { cache: 'no-store' });
-    const json   = await res.json();
+    const res    = await fetch(
+        `api/transaksi.php?status=${encodeURIComponent(activeRiwayatStatus)}&kasir=${encodeURIComponent(activeRiwayatKasir)}&search=${encodeURIComponent(search)}&_=${Date.now()}`,
+        { cache: 'no-store' }
+    );
+    const json = await res.json();
+
+    renderKasirPills(json.kasir_list, json.data);
+
+    const kasirEl = document.getElementById('filter-kasir-riwayat');
+    if (kasirEl && Array.isArray(json.kasir_list)) {
+        let opts = `<option value="Semua">Semua Kasir</option>`;
+        json.kasir_list.forEach(k => {
+            opts += `<option value="${k.id_pengguna}">${escapeHtml(k.nama_lengkap)}</option>`;
+        });
+        kasirEl.innerHTML = opts;
+        kasirEl.value = activeRiwayatKasir;
+    }
 
     document.getElementById('riw-total-trx').innerText   = json.summary.total_trx;
     document.getElementById('riw-total-sales').innerText = formatRp(json.summary.total_penjualan);
@@ -470,13 +549,14 @@ async function loadRiwayat() {
 
         tbody.innerHTML += `
             <tr>
-                <td class="fw-bold text-danger">${trx.no_order}</td>
-                <td>${trx.waktu_transaksi}</td>
-                <td>${trx.nama_pelanggan}</td>
-                <td>${trx.tipe_pesanan}</td>
-                <td>${trx.metode_pembayaran}</td>
+                <td class="fw-bold text-danger">${escapeHtml(trx.no_order)}</td>
+                <td>${escapeHtml(trx.waktu_transaksi)}</td>
+                <td>${escapeHtml(trx.nama_kasir || '-')}</td>
+                <td>${escapeHtml(trx.nama_pelanggan)}</td>
+                <td>${escapeHtml(trx.tipe_pesanan)}</td>
+                <td>${escapeHtml(trx.metode_pembayaran)}</td>
                 <td class="fw-bold">${formatRp(trx.total_bayar)}</td>
-                <td><span class="badge ${badge}">${st}</span></td>
+                <td><span class="badge ${badge}">${escapeHtml(st)}</span></td>
                 <td>
                     <button class="btn btn-sm btn-light border py-0 me-1" onclick="lihatDetailTransaksi(${trx.id_transaksi})">Detail</button>
                     ${st === 'Ditahan' ? `<button class="btn btn-sm btn-outline-danger py-0 me-1" onclick="editPesananDitahan(${trx.id_transaksi})">Edit</button>` : ''}
@@ -519,8 +599,9 @@ async function editPesananDitahan(id) {
         });
 
         const elMeja = document.getElementById('input-no-meja');
-        if (elMeja) { 
-            elMeja.value = 'No Meja';}
+        if (elMeja) {
+            elMeja.value = trx.nomor_meja || '';
+        }
         const radioTipe = document.querySelector(`input[name="tipe_pesanan"][value="${trx.tipe_pesanan}"]`);
         if (radioTipe) radioTipe.checked = true;
 
@@ -548,13 +629,16 @@ async function lihatDetailTransaksi(id) {
     const t = json.transaksi;
     let rows = '';
     json.items.forEach(it => {
-        rows += `<tr><td>${it.nama_produk} <small class="text-muted">${it.catatan ? '('+it.catatan+')' : ''}</small></td><td>${it.qty}x</td><td class="text-end">${formatRp(it.subtotal_item)}</td></tr>`;
+        rows += `<tr><td>${escapeHtml(it.nama_produk)} <small class="text-muted">${it.catatan ? '(' + escapeHtml(it.catatan) + ')' : ''}</small></td><td>${it.qty}x</td><td class="text-end">${formatRp(it.subtotal_item)}</td></tr>`;
     });
+
+    const infoShift = t.shift_kasir ? ` <span class="text-muted">(${escapeHtml(t.shift_kasir)})</span>` : '';
 
     document.getElementById('detail-trx-judul').innerText = `Detail Order ${t.no_order}`;
     document.getElementById('detail-trx-body').innerHTML = `
-        <div class="mb-2">Pelanggan: <strong>${t.nama_pelanggan}</strong> · Tipe: <strong>${t.tipe_pesanan}</strong> (Meja ${t.nomor_meja || '-'})</div>
-        <div class="mb-3">Metode: <strong>${t.metode_pembayaran}</strong> · Status: <strong>${t.status_transaksi}</strong></div>
+        <div class="mb-2">Kasir: <strong>${escapeHtml(t.nama_kasir || '-')}</strong>${infoShift} · Pelanggan: <strong>${escapeHtml(t.nama_pelanggan)}</strong></div>
+        <div class="mb-2">Tipe: <strong>${escapeHtml(t.tipe_pesanan)}</strong> (Meja ${escapeHtml(t.nomor_meja || '-')})</div>
+        <div class="mb-3">Metode: <strong>${escapeHtml(t.metode_pembayaran)}</strong> · Status: <strong>${escapeHtml(t.status_transaksi)}</strong></div>
         <table class="table table-sm"><tbody>${rows}</tbody></table>
         <div class="border-top pt-2">
             <div class="d-flex justify-content-between"><span>Subtotal</span><span>${formatRp(t.subtotal)}</span></div>
@@ -589,7 +673,7 @@ function renderKategoriStokPills(listKat) {
 
     let html = `<button class="cat-pill ${activeKategoriStok === 'Semua' ? 'active' : ''}" onclick="filterKategoriStok('Semua', this)">Semua Menu</button>`;
     merged.forEach(kat => {
-        html += `<button class="cat-pill ${activeKategoriStok === kat ? 'active' : ''}" onclick="filterKategoriStok('${kat}', this)">${kat}</button>`;
+        html += `<button class="cat-pill ${activeKategoriStok === kat ? 'active' : ''}" onclick="filterKategoriStok('${escapeHtml(kat)}', this)">${escapeHtml(kat)}</button>`;
     });
     pillsEl.innerHTML = html;
 }
@@ -626,8 +710,8 @@ async function loadStok() {
 
         tbody.innerHTML += `
             <tr>
-                <td><div class="fw-bold">${p.nama_produk}</div><small class="text-muted">SKU ${p.sku}</small></td>
-                <td>${p.nama_kategori || '-'}</td>
+                <td><div class="fw-bold">${escapeHtml(p.nama_produk)}</div><small class="text-muted">SKU ${escapeHtml(p.sku)}</small></td>
+                <td>${escapeHtml(p.nama_kategori || '-')}</td>
                 <td class="fw-semibold">${formatRp(p.harga_jual)}</td>
                 <td><strong>${stok}</strong> / ${p.stok_maks}</td>
                 <td>${statusBadge}</td>
@@ -671,7 +755,7 @@ function bukaModalUbahProduk(id) {
     document.getElementById('edit-prod-maks').value     = p.stok_maks;
     document.getElementById('edit-prod-batas').value    = p.batas_menipis;
 
-    const formUbah = document.getElementById('form-ubah-produk');
+    const formUbah  = document.getElementById('form-ubah-produk');
     const fileInput = formUbah ? formUbah.querySelector('input[type="file"][name="foto"]') : null;
     if (fileInput) fileInput.value = '';
     const infoEl = document.getElementById('edit-prod-foto-info');
@@ -683,8 +767,8 @@ function bukaModalUbahProduk(id) {
 document.getElementById('form-ubah-produk').addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    const formEl    = e.target;
-    const submitBtn = document.getElementById('btn-submit-ubah-produk') || formEl.querySelector('button[type="submit"]');
+    const formEl       = e.target;
+    const submitBtn    = document.getElementById('btn-submit-ubah-produk') || formEl.querySelector('button[type="submit"]');
     const originalText = submitBtn ? submitBtn.innerHTML : 'Update Produk';
 
     if (submitBtn) {
@@ -763,7 +847,7 @@ async function loadDropdownPelanggan() {
     json.data.forEach(p => {
         const tier = p.level_member || 'Reguler';
         const disc = tier === 'Gold' ? '10%' : (tier === 'Silver' ? '5%' : '0%');
-        sel.innerHTML += `<option value="${p.id_pelanggan}" data-tier="${tier}">${p.nama_pelanggan} (${tier} - Diskon ${disc})</option>`;
+        sel.innerHTML += `<option value="${p.id_pelanggan}" data-tier="${tier}">${escapeHtml(p.nama_pelanggan)} (${tier} - Diskon ${disc})</option>`;
     });
     sel.value = prevVal;
     renderKeranjang();
@@ -790,12 +874,12 @@ async function loadPelanggan() {
 
         tbody.innerHTML += `
             <tr>
-                <td class="fw-bold">${p.nama_pelanggan}</td>
-                <td>${p.no_hp}</td>
-                <td><span class="badge ${badgeClass}">${tier}</span></td>
+                <td class="fw-bold">${escapeHtml(p.nama_pelanggan)}</td>
+                <td>${escapeHtml(p.no_hp)}</td>
+                <td><span class="badge ${badgeClass}">${escapeHtml(tier)}</span></td>
                 <td>${p.total_transaksi || 0}x</td>
                 <td class="fw-bold">${formatRp(p.total_belanja || 0)}</td>
-                <td>${p.terakhir_transaksi || '-'}</td>
+                <td>${escapeHtml(p.terakhir_transaksi || '-')}</td>
                 <td>
                     <button class="btn btn-sm btn-light border py-0 me-1" onclick="bukaModalUbahPelanggan(${p.id_pelanggan})">Ubah</button>
                     ${parseInt(p.id_pelanggan) !== 1 ? `<button class="btn btn-sm btn-light border text-danger py-0" onclick="hapusPelanggan(${p.id_pelanggan})"><i class="bi bi-trash"></i></button>` : ''}
@@ -870,12 +954,85 @@ async function hapusPelanggan(id) {
     loadDropdownPelanggan();
 }
 
-// 6. LAPORAN PENJUALAN & DIAGRAM BATANG
+// 6. LAPORAN PENJUALAN & DIAGRAM BATANG (TERSUSUN RAPI PER MINGGU)
+function setMingguLaporan(minggu) {
+    activeLaporanMinggu = minggu || 'Semua';
+    resetLaporanCache();
+    loadLaporan();
+}
+
+function renderKelompokMingguan(groups, selectedMinggu) {
+    const sel      = document.getElementById('select-minggu-laporan');
+    const resetBtn = document.getElementById('btn-reset-minggu');
+    const badge    = document.getElementById('badge-scope-laporan');
+    const judul    = document.getElementById('judul-diagram-laporan');
+    const tbody    = document.getElementById('tbody-laporan-mingguan');
+    const list     = Array.isArray(groups) ? groups : [];
+
+    if (sel) {
+        const sig = JSON.stringify(list.map(g => `${g.kode_minggu}:${g.jumlah_trx}:${g.total_omzet}`));
+        if (sel.dataset.sig !== sig) {
+            let optHtml = `<option value="Semua">Semua Minggu</option>`;
+            list.forEach(g => {
+                optHtml += `<option value="${g.kode_minggu}">${escapeHtml(g.judul)} (${escapeHtml(g.rentang)}) · ${g.jumlah_trx} trx</option>`;
+            });
+            sel.innerHTML = optHtml;
+            sel.dataset.sig = sig;
+        }
+        const exists = list.some(g => g.kode_minggu === selectedMinggu);
+        sel.value = exists ? selectedMinggu : 'Semua';
+        activeLaporanMinggu = sel.value;
+    }
+
+    const isFiltered  = activeLaporanMinggu !== 'Semua';
+    const activeGroup = list.find(g => g.kode_minggu === activeLaporanMinggu);
+
+    if (resetBtn) resetBtn.classList.toggle('d-none', !isFiltered);
+    if (badge) badge.innerText = activeGroup ? `${activeGroup.judul} (${activeGroup.rentang})` : 'Semua Minggu';
+    if (judul) {
+        judul.innerText = activeGroup
+            ? `Diagram Batang Harian · ${activeGroup.judul}`
+            : 'Diagram Batang Penjualan (Per Minggu)';
+    }
+
+    if (!tbody) return;
+    if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Belum ada transaksi selesai untuk dikelompokkan per minggu.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = list.map(g => {
+        const isActive = activeLaporanMinggu === g.kode_minggu;
+        return `
+            <tr class="${isActive ? 'table-danger' : ''}">
+                <td class="fw-bold text-dark">${escapeHtml(g.judul)}</td>
+                <td class="text-muted">${escapeHtml(g.rentang)}</td>
+                <td class="text-center"><span class="badge bg-light text-dark border">${g.jumlah_trx} Transaksi</span></td>
+                <td class="text-end">${formatRp(g.rata_rata)}</td>
+                <td class="text-end fw-bold text-danger">${formatRp(g.total_omzet)}</td>
+                <td class="text-end">
+                    <button type="button"
+                            class="btn btn-sm ${isActive ? 'btn-danger' : 'btn-outline-danger'} py-0 px-2"
+                            onclick="setMingguLaporan('${isActive ? 'Semua' : escapeHtml(g.kode_minggu)}')">
+                        ${isActive ? 'Tampilkan Semua' : 'Fokus Diagram'}
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
 async function loadLaporan() {
     try {
-        const res  = await fetch(`api/laporan.php?_=${Date.now()}`, { cache: 'no-store' });
+        const params = new URLSearchParams({
+            minggu: activeLaporanMinggu,
+            _: String(Date.now())
+        });
+        const res  = await fetch(`api/laporan.php?${params.toString()}`, { cache: 'no-store' });
         const json = await res.json();
         if (json.status !== 'success') return;
+
+        renderKelompokMingguan(json.groups_weekly, activeLaporanMinggu);
 
         const summary    = json.summary || {};
         const chart      = json.chart || {};
@@ -888,6 +1045,7 @@ async function loadLaporan() {
         const labels    = Array.isArray(chart.labels) && chart.labels.length ? chart.labels : ['Belum Ada Data'];
         const values    = Array.isArray(chart.values) && chart.values.length ? chart.values.map(v => Number(v) || 0) : [0];
         const signature = JSON.stringify({
+            minggu: activeLaporanMinggu,
             total: summary.total_pendapatan || 0,
             jumlah: summary.jumlah_trx || 0,
             labels,
@@ -916,15 +1074,10 @@ async function loadLaporan() {
                         maintainAspectRatio: false,
                         animation: false,
                         plugins: {
-                            legend: {
-                                display: true,
-                                position: 'top'
-                            }
+                            legend: { display: true, position: 'top' }
                         },
                         scales: {
-                            x: {
-                                grid: { display: false }
-                            },
+                            x: { grid: { display: false } },
                             y: {
                                 beginAtZero: true,
                                 border: { display: false },
@@ -959,7 +1112,7 @@ async function loadLaporan() {
                             <div class="d-flex align-items-start gap-2">
                                 <span class="badge bg-danger rounded-2 px-2 py-1 mt-1">#${idx + 1}</span>
                                 <div>
-                                    <div class="fw-bold small text-dark">${tp.nama_produk}</div>
+                                    <div class="fw-bold small text-dark">${escapeHtml(tp.nama_produk)}</div>
                                     <div class="text-muted" style="font-size:0.75rem;">${tp.terjual} terjual</div>
                                 </div>
                             </div>

@@ -8,9 +8,13 @@ $method = $_SERVER['REQUEST_METHOD'];
 if ($method === 'GET') {
     if (isset($_GET['detail_id'])) {
         $id_trx = (int)$_GET['detail_id'];
-        $trx    = mysqli_fetch_assoc(mysqli_query($conn, "SELECT t.*, COALESCE(p.nama_pelanggan, 'Pelanggan Umum') AS nama_pelanggan
+        $trx    = mysqli_fetch_assoc(mysqli_query($conn, "SELECT t.*,
+                                                          COALESCE(p.nama_pelanggan, 'Pelanggan Umum') AS nama_pelanggan,
+                                                          COALESCE(u.nama_lengkap, 'Kasir') AS nama_kasir,
+                                                          COALESCE(u.shift, '') AS shift_kasir
                                                           FROM transaksi t
                                                           LEFT JOIN pelanggan p ON t.id_pelanggan = p.id_pelanggan
+                                                          LEFT JOIN pengguna u ON t.id_pengguna = u.id_pengguna
                                                           WHERE t.id_transaksi = $id_trx"));
         $resDet = mysqli_query($conn, "SELECT d.*, pr.nama_produk
                                      FROM detail_transaksi d
@@ -24,42 +28,78 @@ if ($method === 'GET') {
         exit;
     }
 
-    $status = mysqli_real_escape_string($conn, $_GET['status'] ?? 'Semua');
+   $status = mysqli_real_escape_string($conn, $_GET['status'] ?? 'Semua');
+    $kasir  = trim($_GET['kasir'] ?? 'Semua');
     $search = mysqli_real_escape_string($conn, $_GET['search'] ?? '');
 
-    $sql = "SELECT t.*, COALESCE(p.nama_pelanggan, 'Pelanggan Umum') AS nama_pelanggan
+    $where = " WHERE 1=1";
+    if ($status !== 'Semua' && $status !== '') {
+        $where .= " AND t.status_transaksi = '$status'";
+    }
+    if ($kasir !== 'Semua' && $kasir !== '') {
+        $where .= " AND t.id_pengguna = " . (int)$kasir;
+    }
+    if ($search !== '') {
+        $where .= " AND (t.no_order LIKE '%$search%' OR p.nama_pelanggan LIKE '%$search%' OR u.nama_lengkap LIKE '%$search%')";
+    }
+
+    $sql = "SELECT t.*,
+                   COALESCE(p.nama_pelanggan, 'Pelanggan Umum') AS nama_pelanggan,
+                   COALESCE(u.nama_lengkap, 'Kasir') AS nama_kasir
             FROM transaksi t
             LEFT JOIN pelanggan p ON t.id_pelanggan = p.id_pelanggan
-            WHERE 1=1";
-
-    if ($status !== 'Semua') {
-        $sql .= " AND t.status_transaksi = '$status'";
-    }
-    if (!empty($search)) {
-        $sql .= " AND (t.no_order LIKE '%$search%' OR p.nama_pelanggan LIKE '%$search%')";
-    }
-    $sql .= " ORDER BY t.id_transaksi DESC";
+            LEFT JOIN pengguna u ON t.id_pengguna = u.id_pengguna
+            $where
+            ORDER BY t.id_transaksi DESC";
 
     $res  = mysqli_query($conn, $sql);
     $data = [];
-    while ($row = mysqli_fetch_assoc($res)) {
-        $data[] = $row;
+    if ($res) {
+        while ($row = mysqli_fetch_assoc($res)) {
+            $data[] = $row;
+        }
+    }
+
+    $qKasir = mysqli_query($conn, "SELECT t.id_pengguna,
+                                          COALESCE(u.nama_lengkap, 'Kasir') AS nama_lengkap,
+                                          COUNT(*) AS jumlah_trx
+                                   FROM transaksi t
+                                   LEFT JOIN pengguna u ON t.id_pengguna = u.id_pengguna
+                                   WHERE t.id_pengguna IS NOT NULL
+                                   GROUP BY t.id_pengguna, u.nama_lengkap
+                                   ORDER BY nama_lengkap ASC");
+    $kasirList = [];
+    if ($qKasir) {
+        while ($k = mysqli_fetch_assoc($qKasir)) {
+            $kasirList[] = [
+                'id_pengguna'  => (int)$k['id_pengguna'],
+                'nama_lengkap' => $k['nama_lengkap'],
+                'jumlah_trx'   => (int)$k['jumlah_trx']
+            ];
+        }
+    }
+
+    $whereSum = " WHERE status_transaksi = 'Selesai'";
+    if ($kasir !== 'Semua' && $kasir !== '') {
+        $whereSum .= " AND id_pengguna = " . (int)$kasir;
     }
 
     $qSum = mysqli_query($conn, "SELECT COUNT(*) AS total_trx, COALESCE(SUM(total_bayar), 0) AS total_penjualan
-                           FROM transaksi WHERE status_transaksi = 'Selesai'");
-    $sum  = mysqli_fetch_assoc($qSum);
+                           FROM transaksi $whereSum");
+    $sum  = $qSum ? mysqli_fetch_assoc($qSum) : ['total_trx' => 0, 'total_penjualan' => 0];
     $rata = (int)$sum['total_trx'] > 0 ? ((float)$sum['total_penjualan'] / (int)$sum['total_trx']) : 0;
 
     echo json_encode([
-        'status'  => 'success',
-        'data'    => $data,
-        'summary' => [
+        'status'     => 'success',
+        'data'       => $data,
+        'kasir_list' => $kasirList,
+        'summary'    => [
             'total_trx'       => (int)$sum['total_trx'],
             'total_penjualan' => (float)$sum['total_penjualan'],
             'rata_rata'       => round($rata)
         ]
     ]);
+    
 } elseif ($method === 'POST') {
     $input  = json_decode(file_get_contents('php://input'), true) ?? [];
     $action = $input['action'] ?? 'checkout';
